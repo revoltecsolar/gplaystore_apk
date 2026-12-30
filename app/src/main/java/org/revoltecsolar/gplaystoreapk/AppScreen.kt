@@ -1,5 +1,6 @@
 package org.revoltecsolar.gplaystoreapk
 
+import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,6 +29,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,10 +42,6 @@ fun AppScreen(
     state: UiState,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
-    onToggleSettings: () -> Unit,
-    onDownloadTemplateChange: (String) -> Unit,
-    onSaveTemplate: () -> Unit,
-    onClearTemplate: () -> Unit,
     onRequestDownload: (PlayApp) -> Unit,
     onConfirmDownload: () -> Unit,
     onDismissDownload: () -> Unit,
@@ -52,14 +51,7 @@ fun AppScreen(
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopAppBar(
-                title = { Text(text = stringResource(R.string.app_name)) },
-                actions = {
-                    TextButton(onClick = onToggleSettings) {
-                        Text(text = stringResource(R.string.settings_action))
-                    }
-                }
-            )
+            TopAppBar(title = { Text(text = stringResource(R.string.app_name)) })
         }
     ) { contentPadding ->
         Column(
@@ -77,7 +69,7 @@ fun AppScreen(
             )
             Button(
                 onClick = onSearch,
-                enabled = !state.isSearching,
+                enabled = !state.isSearching && state.downloadProgress == null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)
@@ -93,16 +85,6 @@ fun AppScreen(
                 }
             }
 
-            if (state.showSettings) {
-                SourceSettings(
-                    template = state.downloadTemplate,
-                    hasSavedTemplate = state.savedDownloadTemplate.isNotBlank(),
-                    onTemplateChange = onDownloadTemplateChange,
-                    onSave = onSaveTemplate,
-                    onClear = onClearTemplate
-                )
-            }
-
             state.message?.let { message ->
                 Text(
                     text = message,
@@ -112,11 +94,38 @@ fun AppScreen(
                 )
             }
 
-            if (state.isSearching) {
+            if (state.isSearching || state.isResolvingDownload) {
                 LinearProgressIndicator(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp)
+                )
+            }
+            if (state.isResolvingDownload) {
+                Text(
+                    text = stringResource(R.string.resolving_download),
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            state.downloadProgress?.let { progress ->
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.download_progress_text,
+                        progress.fileCount,
+                        progress.fileName,
+                        progress.fileIndex,
+                        progress.fileCount,
+                        progress.percent
+                    ),
+                    modifier = Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                LinearProgressIndicator(
+                    progress = { progress.fraction },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
                 )
             }
 
@@ -140,6 +149,9 @@ fun AppScreen(
                 items(items = state.results, key = { it.packageName }) { app ->
                     AppCard(
                         app = app,
+                        downloadEnabled = app.isFree &&
+                            !state.isResolvingDownload &&
+                            state.downloadProgress == null,
                         onOpenPlayStore = onOpenPlayStore,
                         onRequestDownload = onRequestDownload
                     )
@@ -149,15 +161,19 @@ fun AppScreen(
     }
 
     state.pendingDownload?.let { pending ->
+        val version = pending.app.versionName.ifBlank { pending.app.versionCode.toString() }
         AlertDialog(
             onDismissRequest = onDismissDownload,
             title = { Text(text = stringResource(R.string.download_dialog_title)) },
             text = {
                 Text(
-                    text = stringResource(
-                        R.string.download_dialog_text,
+                    text = pluralStringResource(
+                        R.plurals.download_dialog_text,
+                        pending.files.size,
                         pending.app.name,
-                        pending.url
+                        version,
+                        pending.files.size,
+                        Formatter.formatFileSize(LocalContext.current, pending.totalBytes)
                     )
                 )
             },
@@ -176,65 +192,9 @@ fun AppScreen(
 }
 
 @Composable
-private fun SourceSettings(
-    template: String,
-    hasSavedTemplate: Boolean,
-    onTemplateChange: (String) -> Unit,
-    onSave: () -> Unit,
-    onClear: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = stringResource(R.string.source_settings_title),
-                style = MaterialTheme.typography.titleMedium
-            )
-            OutlinedTextField(
-                value = template,
-                onValueChange = onTemplateChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                label = { Text(text = stringResource(R.string.template_label)) },
-                minLines = 2,
-                maxLines = 4
-            )
-            Text(
-                text = stringResource(R.string.template_hint),
-                modifier = Modifier.padding(top = 4.dp),
-                style = MaterialTheme.typography.bodySmall
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = onSave,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(text = stringResource(R.string.save_source))
-                }
-                OutlinedButton(
-                    onClick = onClear,
-                    enabled = template.isNotBlank() || hasSavedTemplate,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(text = stringResource(R.string.clear_source))
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun AppCard(
     app: PlayApp,
+    downloadEnabled: Boolean,
     onOpenPlayStore: (PlayApp) -> Unit,
     onRequestDownload: (PlayApp) -> Unit
 ) {
@@ -268,6 +228,15 @@ private fun AppCard(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                    if (app.versionName.isNotBlank() || app.versionCode > 0L) {
+                        Text(
+                            text = stringResource(
+                                R.string.version_format,
+                                app.versionName.ifBlank { app.versionCode.toString() }
+                            ),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             }
             Row(
@@ -284,9 +253,14 @@ private fun AppCard(
                 }
                 Button(
                     onClick = { onRequestDownload(app) },
+                    enabled = downloadEnabled,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(text = stringResource(R.string.download_action))
+                    Text(
+                        text = stringResource(
+                            if (app.isFree) R.string.download_action else R.string.paid_app
+                        )
+                    )
                 }
             }
         }

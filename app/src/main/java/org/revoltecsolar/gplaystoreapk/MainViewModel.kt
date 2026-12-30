@@ -1,18 +1,17 @@
 package org.revoltecsolar.gplaystoreapk
 
 import android.app.Application
-import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.aurora.gplayapi.PlayException
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 data class UiState(
     val query: String = "",
@@ -20,29 +19,16 @@ data class UiState(
     val isSearching: Boolean = false,
     val hasSearched: Boolean = false,
     val message: String? = null,
-    val showSettings: Boolean = false,
-    val downloadTemplate: String = "",
-    val savedDownloadTemplate: String = "",
-    val pendingDownload: PendingDownload? = null
-)
-
-data class PendingDownload(
-    val app: PlayApp,
-    val url: String
+    val isResolvingDownload: Boolean = false,
+    val pendingDownload: PendingDownload? = null,
+    val downloadProgress: DownloadProgress? = null
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
-    private val preferences = application.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-    private val playStoreClient = PlayStoreClient()
-    private val downloader = ApkDownloader(application)
+    private val repository = AuroraPlayRepository(application)
     private var searchJob: Job? = null
-    private val storedTemplate = preferences.getString(TEMPLATE_KEY, "").orEmpty()
-    private val _uiState = MutableStateFlow(
-        UiState(
-            downloadTemplate = storedTemplate,
-            savedDownloadTemplate = storedTemplate
-        )
-    )
+    private var downloadJob: Job? = null
+    private val _uiState = MutableStateFlow(UiState())
 
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
@@ -51,6 +37,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun search() {
+        if (downloadJob?.isActive == true) return
         val query = _uiState.value.query.trim()
         if (query.isBlank()) {
             showMessage(getString(R.string.query_required))
@@ -72,9 +59,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         searchJob = viewModelScope.launch {
             try {
-                val results = withContext(Dispatchers.IO) {
-                    playStoreClient.search(query)
-                }
+                val results = repository.search(query)
                 _uiState.update {
                     it.copy(
                         results = results,
@@ -91,107 +76,87 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         results = emptyList(),
                         isSearching = false,
                         hasSearched = true,
-                        message = getString(
-                            R.string.search_failed,
-                            error.message ?: getString(R.string.unknown_error)
-                        )
+                        message = errorMessage(error, R.string.search_failed_generic)
                     )
                 }
             }
         }
     }
 
-    fun onToggleSettings() {
-        _uiState.update { it.copy(showSettings = !it.showSettings, message = null) }
-    }
-
-    fun onDownloadTemplateChange(template: String) {
-        _uiState.update { it.copy(downloadTemplate = template, message = null) }
-    }
-
-    fun saveDownloadTemplate() {
-        val template = _uiState.value.downloadTemplate.trim()
-        if (template.isEmpty()) {
-            clearDownloadTemplate()
-            return
-        }
-
-        try {
-            ApkUrlTemplate(template)
-            preferences.edit().putString(TEMPLATE_KEY, template).apply()
-            _uiState.update {
-                it.copy(
-                    downloadTemplate = template,
-                    savedDownloadTemplate = template,
-                    message = getString(R.string.source_saved)
-                )
-            }
-        } catch (error: IllegalArgumentException) {
-            showMessage(
-                getString(
-                    R.string.source_invalid,
-                    error.message ?: getString(R.string.unknown_error)
-                )
-            )
-        }
-    }
-
-    fun clearDownloadTemplate() {
-        preferences.edit().remove(TEMPLATE_KEY).apply()
-        _uiState.update {
-            it.copy(
-                downloadTemplate = "",
-                savedDownloadTemplate = "",
-                pendingDownload = null,
-                message = getString(R.string.source_removed)
-            )
-        }
-    }
-
     fun requestDownload(app: PlayApp) {
-        val template = _uiState.value.savedDownloadTemplate
-        if (template.isBlank()) {
-            _uiState.update {
-                it.copy(
-                    showSettings = true,
-                    message = getString(R.string.source_required)
-                )
+        if (downloadJob?.isActive == true) return
+        _uiState.update { it.copy(isResolvingDownload = true, message = null) }
+        downloadJob = viewModelScope.launch {
+            try {
+                val pending = repository.resolveDownload(app.packageName)
+                _uiState.update {
+                    it.copy(
+                        isResolvingDownload = false,
+                        pendingDownload = pending,
+                        message = null
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isResolvingDownload = false,
+                        message = errorMessage(error, R.string.download_resolution_failed)
+                    )
+                }
             }
-            return
-        }
-
-        try {
-            val url = ApkUrlTemplate(template).expand(app)
-            _uiState.update { it.copy(pendingDownload = PendingDownload(app, url), message = null) }
-        } catch (error: IllegalArgumentException) {
-            showMessage(
-                getString(
-                    R.string.source_invalid,
-                    error.message ?: getString(R.string.unknown_error)
-                )
-            )
         }
     }
 
     fun confirmDownload() {
         val pending = _uiState.value.pendingDownload ?: return
-        try {
-            downloader.enqueue(pending.app, pending.url)
-            _uiState.update {
-                it.copy(
-                    pendingDownload = null,
-                    message = getString(R.string.download_started)
-                )
-            }
-        } catch (error: Exception) {
-            _uiState.update {
-                it.copy(
-                    pendingDownload = null,
-                    message = getString(
-                        R.string.download_failed,
-                        error.message ?: getString(R.string.unknown_error)
+        if (downloadJob?.isActive == true) return
+        val initialProgress = DownloadProgress(
+            fileName = pending.files.first().name,
+            fileIndex = 1,
+            fileCount = pending.files.size,
+            bytesDownloaded = 0L,
+            totalBytes = pending.totalBytes
+        )
+        _uiState.update {
+            it.copy(
+                pendingDownload = null,
+                downloadProgress = initialProgress,
+                message = null
+            )
+        }
+        downloadJob = viewModelScope.launch {
+            try {
+                val count = repository.download(pending) { progress ->
+                    _uiState.update { current ->
+                        if (current.downloadProgress == null) {
+                            current
+                        } else {
+                            current.copy(downloadProgress = progress)
+                        }
+                    }
+                }
+                _uiState.update {
+                    it.copy(
+                        downloadProgress = null,
+                        message = getQuantityString(
+                            R.plurals.download_completed,
+                            count,
+                            count,
+                            pending.app.packageName
+                        )
                     )
-                )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        downloadProgress = null,
+                        message = errorMessage(error, R.string.download_failed_generic)
+                    )
+                }
             }
         }
     }
@@ -204,12 +169,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(message = message) }
     }
 
+    override fun onCleared() {
+        searchJob?.cancel()
+        downloadJob?.cancel()
+        repository.close()
+        super.onCleared()
+    }
+
+    private fun errorMessage(error: Exception, fallbackRes: Int): String = when (error) {
+        is DownloadException -> error.message ?: getString(fallbackRes)
+        is PlayException.AppNotPurchased -> getString(R.string.error_app_not_free)
+        is PlayException.AppNotSupported -> getString(R.string.error_app_incompatible)
+        is PlayException.RateLimited -> getString(R.string.error_rate_limited)
+        is PlayException.Unauthorized,
+        is PlayException.RequiresAccount -> getString(R.string.error_authorization)
+        is SecurityException -> getString(R.string.error_storage)
+        is IOException -> getString(R.string.error_network)
+        else -> getString(fallbackRes)
+    }
+
     private fun getString(resId: Int, vararg args: Any): String =
         getApplication<Application>().getString(resId, *args)
 
+    private fun getQuantityString(resId: Int, quantity: Int, vararg args: Any): String =
+        getApplication<Application>().resources.getQuantityString(resId, quantity, *args)
+
     companion object {
-        private const val PREFERENCES_NAME = "download_settings"
-        private const val TEMPLATE_KEY = "https_url_template"
         private const val MAX_QUERY_LENGTH = 100
     }
 }

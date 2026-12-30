@@ -5,5 +5,8 @@ data class PlayApp(
     val name: String,
     val developer: String?,
     val iconUrl: String?,
-    val playStoreUrl: String
+    val playStoreUrl: String,
+    val versionCode: Long = 0L,
+    val versionName: String = "",
+    val isFree: Boolean = true
 )

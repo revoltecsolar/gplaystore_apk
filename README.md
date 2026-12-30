@@ -1,45 +1,38 @@
 # APK Source Browser
 
-Unaffizielle Android-App zur Suche öffentlicher Google-Play-Metadaten und zum Herunterladen von APK-Dateien aus einer ausdrücklich vom Nutzer konfigurierten, autorisierten Quelle.
+Android-App zur Suche im Google Play Store und zum anonymen Herunterladen kostenloser Apps über die inoffizielle Aurora-`GPlayApi`. Die Aurora-App und ein Google-Login sind nicht erforderlich.
 
 ## Funktionen
 
-- Suche über öffentlich abrufbare Google-Play-Suchseiten.
-- Anzeige von App-Name, Paketname, Entwickler und Icon, sofern diese in den Metadaten vorhanden sind.
-- Direktlink zur offiziellen Play-Store-Seite.
-- Konfigurierbare HTTPS-URL-Vorlage für einen eigenen oder anderweitig autorisierten APK-Server.
-- Anzeige und ausdrückliche Bestätigung jeder Download-URL.
-- Download über den Android `DownloadManager` in das öffentliche Download-Verzeichnis.
+- Suche über den accountfreien `WebPlayClient` von Aurora.
+- App-Details und Delivery über den anonymen `PlayClient` mit `com.auroraoss:gplayapi:4.0.1`.
+- Auswahl anhand des echten Geräteprofils: Android-Version, ABI, Bildschirmeigenschaften, Locale und installierte Play-Komponenten.
+- Download der aktuellen Basis-APK und der von Play ausgewählten Split-APKs als vollständige Dateien, ohne Patch-Installation.
+- Größen- und SHA-256-Prüfung, alternativ SHA-1, bevor eine Datei veröffentlicht wird.
+- Ablage im öffentlichen Verzeichnis `Download/ApkSourceBrowser/<paketname>` über MediaStore.
+- Fortschrittsanzeige und Bestätigung vor jedem Download.
 
-## Funktionsgrenzen
+## Grenzen und Hinweise
 
-- Keine privaten oder undokumentierten Google-Play-APIs.
-- Keine Google-Zugangsdaten, Tokens oder Umgehung von Zugriffskontrollen.
-- Kein direkter APK-Download aus Google Play.
-- Keine automatische Installation der heruntergeladenen Dateien.
-- Die HTML-Auswertung kann sich ändern, wenn Google das Markup der öffentlichen Seiten ändert.
+- Nur kostenlose Apps. Bezahlte Apps, verschlüsselte oder forward-locked Deliveries werden abgelehnt.
+- Apps mit externen Bibliotheken, Asset-Packs oder zusätzlichen OBB-Dateien werden derzeit abgelehnt.
+- Die App installiert nichts. Bei Apps mit Split-APKs müssen Basis- und Split-Dateien mit einem kompatiblen Installer gemeinsam installiert werden.
+- Aurora verwendet inoffizielle, reverse-engineerte Google-Play-Schnittstellen. Google kann diese ändern, einschränken oder zeitweise sperren; eine permanente Verfügbarkeit aller Apps ist nicht garantiert.
+- Für die gerätepassende Auswahl werden Geräte- und Locale-Daten an Google übertragen. Die anonyme Sitzung wird nur im Speicher gehalten und von dieser App nicht persistent gespeichert.
+- Es werden keine Google-Zugangsdaten eingebettet oder abgefragt und keine Bezahl-, DRM- oder sonstigen Zugriffsschranken umgangen.
 
-## Download-Quelle konfigurieren
+## Lizenz und Aurora-Nachweise
 
-In der App **Quelle** öffnen und eine Vorlage wie diese speichern:
+Das Projekt steht unter **GPL-3.0-or-later**. Der vollständige Lizenztext liegt in `LICENSE` und `app/src/main/assets/gpl-3.0.txt`.
 
-```text
-https://downloads.example.org/apks/{package_id}.apk
-```
-
-Unterstützte Platzhalter:
-
-- `{package_id}`: Paketname der App, etwa `com.example.app`.
-- `{app_name}`: URL-kodierter App-Name.
-
-Die Vorlage muss HTTPS verwenden, `{package_id}` enthalten und nach dem Einsetzen auf einen `.apk`-Pfad zeigen. Zugangsdaten in URLs, variable Hosts und URL-Fragmente werden abgelehnt. Der Nutzer muss vor jeder Übertragung die vollständige Ziel-URL bestätigen. Er muss sicherstellen, dass er zur Nutzung der konfigurierten Quelle und der heruntergeladenen Dateien berechtigt ist.
+Die unveränderte Maven-AAR `com.auroraoss:gplayapi:4.0.1` stammt von Aurora OSS, Copyright (C) 2026 Aurora OSS, und steht ebenfalls unter GPL-3.0-or-later. Quelle: <https://gitlab.com/AuroraOSS/gplayapi>. Weitere Hinweise stehen in `NOTICE` und `app/src/main/assets/aurora-notice.txt`.
 
 ## Build und Tests
 
 Voraussetzungen: JDK 17 und Android SDK 34.
 
 ```bash
-./gradlew testDebugUnitTest assembleDebug
+./gradlew --no-daemon --console=plain testDebugUnitTest assembleDebug lintDebug
 ```
 
 Die App unterstützt Android 10 (API 29) und neuer.
