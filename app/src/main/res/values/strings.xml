@@ -1,4 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">APK Source Browser</string>
+    <string name="search_label">App-Name oder Paketname</string>
+    <string name="search_action">Suchen</string>
+    <string name="settings_action">Quelle</string>
+    <string name="source_settings_title">Autorisierte Download-Quelle</string>
+    <string name="template_label">HTTPS-URL-Vorlage</string>
+    <string name="template_hint">Beispiel: https://downloads.example.org/{package_id}.apk\nPlatzhalter: {package_id}, {app_name}</string>
+    <string name="save_source">Quelle speichern</string>
+    <string name="clear_source">Quelle entfernen</string>
+    <string name="source_saved">Download-Quelle gespeichert.</string>
+    <string name="source_removed">Download-Quelle entfernt.</string>
+    <string name="source_required">Konfiguriere zuerst eine autorisierte HTTPS-Download-Quelle.</string>
+    <string name="source_invalid">Ungültige Download-Quelle: %1$s</string>
+    <string name="query_required">Bitte einen Suchbegriff eingeben.</string>
+    <string name="query_too_long">Der Suchbegriff ist auf 100 Zeichen begrenzt.</string>
+    <string name="search_failed">Suche fehlgeschlagen: %1$s</string>
+    <string name="no_results">Keine Apps gefunden.</string>
+    <string name="empty_search_hint">Suche nach einer App im Google Play Store. APK-Downloads sind nur über eine selbst konfigurierte, autorisierte Quelle möglich.</string>
+    <string name="play_store_action">Play Store</string>
+    <string name="download_action">APK laden</string>
+    <string name="app_icon_description">Symbol von %1$s</string>
+    <string name="download_dialog_title">Download bestätigen</string>
+    <string name="download_dialog_text">APK für %1$s von dieser autorisierten Quelle herunterladen?\n\n%2$s</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="confirm_download">Herunterladen</string>
+    <string name="download_started">Download gestartet.</string>
+    <string name="download_failed">Download fehlgeschlagen: %1$s</string>
+    <string name="no_browser">Kein Browser zum Öffnen des Play Store gefunden.</string>
+    <string name="unknown_error">Unbekannter Fehler</string>
 </resources>
