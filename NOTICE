@@ -1,0 +1,8 @@
+APK Source Browser
+License: GNU General Public License version 3 or later. See LICENSE.
+
+Aurora GPlayApi
+Copyright (C) 2026 Aurora OSS
+Source: https://gitlab.com/AuroraOSS/gplayapi
+Dependency: com.auroraoss:gplayapi:4.0.1 (unmodified Maven AAR)
+License: GNU General Public License version 3 or later.

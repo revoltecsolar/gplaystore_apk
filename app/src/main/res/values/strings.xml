@@ -1,4 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">APK Source Browser</string>
+    <string name="search_label">App-Name oder Paketname</string>
+    <string name="search_action">Suchen</string>
+    <string name="query_required">Bitte einen Suchbegriff eingeben.</string>
+    <string name="query_too_long">Der Suchbegriff ist auf 100 Zeichen begrenzt.</string>
+    <string name="search_failed_generic">Suche fehlgeschlagen. Bitte später erneut versuchen.</string>
+    <string name="no_results">Keine Apps gefunden.</string>
+    <string name="empty_search_hint">Suche nach einer App im Google Play Store. Kostenlose Apps können über Aurora anonym von Google Play geladen werden.</string>
+    <string name="play_store_action">Play Store</string>
+    <string name="download_action">APK laden</string>
+    <string name="paid_app">Kostenpflichtig</string>
+    <string name="version_format">Version %1$s</string>
+    <string name="app_icon_description">Symbol von %1$s</string>
+    <string name="download_dialog_title">Download bestätigen</string>
+    <plurals name="download_dialog_text">
+        <item quantity="one">Kostenlose App %1$s (Version %2$s) über Aurora von Google Play herunterladen?\n\n%3$d Datei, %4$s. Basis- und Split-APKs werden für dieses Gerät ausgewählt und vor dem Speichern per Hash geprüft.</item>
+        <item quantity="other">Kostenlose App %1$s (Version %2$s) über Aurora von Google Play herunterladen?\n\n%3$d Dateien, %4$s. Basis- und Split-APKs werden für dieses Gerät ausgewählt und vor dem Speichern per Hash geprüft.</item>
+    </plurals>
+    <string name="cancel">Abbrechen</string>
+    <string name="confirm_download">Herunterladen</string>
+    <string name="resolving_download">Gerätepassende Dateien werden von Google Play angefragt …</string>
+    <plurals name="download_progress_text">
+        <item quantity="one">%1$s · Datei %2$d von %3$d · %4$d%%</item>
+        <item quantity="other">%1$s · Datei %2$d von %3$d · %4$d%%</item>
+    </plurals>
+    <plurals name="download_completed">
+        <item quantity="one">%1$d Datei für %2$s im Download-Ordner ApkSourceBrowser gespeichert.</item>
+        <item quantity="other">%1$d Dateien für %2$s im Download-Ordner ApkSourceBrowser gespeichert.</item>
+    </plurals>
+    <string name="download_failed_generic">Download fehlgeschlagen. Unvollständige Dateien dieser Übertragung wurden entfernt.</string>
+    <string name="download_resolution_failed">Die Download-Informationen konnten nicht geladen werden.</string>
+    <string name="error_app_not_free">Die App ist nicht kostenlos oder nicht für die anonyme Nutzung verfügbar.</string>
+    <string name="error_app_incompatible">Die App ist mit diesem Gerät oder deiner Region nicht kompatibel.</string>
+    <string name="error_rate_limited">Google Play hat die Anfrage begrenzt. Bitte später erneut versuchen.</string>
+    <string name="error_authorization">Die anonyme Play-Sitzung wurde abgelehnt. Bitte später erneut versuchen.</string>
+    <string name="error_network">Netzwerkfehler. Bitte Verbindung prüfen und erneut versuchen.</string>
+    <string name="error_storage">Die Datei konnte nicht im Download-Ordner gespeichert werden.</string>
+    <string name="no_browser">Kein Browser zum Öffnen des Play Store gefunden.</string>
 </resources>
